@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: scheduler
+      POSTGRES_USER: scheduler
+      POSTGRES_PASSWORD: scheduler
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scheduler -d scheduler"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      API_PORT: 4020
+      DATABASE_URL: postgres://scheduler:scheduler@postgres:5432/scheduler
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me}
+      BOOTSTRAP_EMAIL: ${BOOTSTRAP_EMAIL:-kishan@example.com}
+      BOOTSTRAP_PASSWORD: ${BOOTSTRAP_PASSWORD:-change-me}
+      PUBLIC_API_BASE_URL: ${PUBLIC_API_BASE_URL:-http://localhost:4020}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "4020:4020"
+
+volumes:
+  postgres-data:
